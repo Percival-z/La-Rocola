@@ -113,18 +113,26 @@ goto :fail
 :lavalink_ok
 echo [start] Lavalink escuchando en 127.0.0.1:2333
 
-rem --- Bot: en primer plano, en esta misma ventana ---
+rem --- Bot: en primer plano, en esta misma ventana (con reinicio automático) ---
 echo.
 echo [start] Arrancando el bot...
 echo         Para detenerlo con cierre elegante: presiona Ctrl+C aquí.
-echo         (si Windows pregunta "¿Terminar el lote de trabajo?", responde N)
+echo         (si Windows pregunta "¿Terminar el lote de trabajo?", responde Y para parar todo)
 echo.
+:bot_loop
 "%PY%" -m bot.main
+if errorlevel 1 goto :bot_restart
 echo.
 echo [start] Bot detenido. Lavalink y el tokener siguen corriendo:
 echo         ejecuta stop.bat para detenerlos también.
 pause
 exit /b 0
+
+:bot_restart
+echo.
+echo [start] El bot termino con error. Reiniciando en 5 s... (Ctrl+C para parar)
+ping -n 6 127.0.0.1 >nul
+goto :bot_loop
 
 :no_java
 echo [start] ERROR: no encontré un Java 21 para Windows.

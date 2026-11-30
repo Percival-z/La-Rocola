@@ -9,9 +9,9 @@ server:
 lavalink:
   server:
     password: "${LAVA_LINK_PASSWORD:botds_lavalink_pw}"
-    # Remuestreo 44.1 kHz -> 48 kHz con el filtro de mayor calidad
-    # (por defecto LOW). Gana nitidez en la salida hacia Discord.
-    resamplingQuality: LOW
+    # Remuestreo 44.1 kHz -> 48 kHz con el filtro de mayor calidad.
+    # HIGH es el máximo (por defecto LOW); gana nitidez a costa de algo de CPU.
+    resamplingQuality: HIGH
     sources:
       # La fuente integrada de YouTube está desactivada porque
       # usamos el plugin oficial youtube-plugin 1.18.2.
@@ -34,8 +34,10 @@ plugins:
     # Cipher remoto: sin él, YouTube no entrega streams de audio
     # ("No supported audio streams available, available types: ").
     # Servidor público gratuito del mantenidor del plugin (issue #240).
+    # Si defines LAVALINK_CIPHER_URL en .env, se usa en su lugar (por ejemplo
+    # tu propio servidor de cifrado auto-hospedado).
     remoteCipher:
-      url: "https://cipher.kikkia.dev/"
+      url: "${LAVALINK_CIPHER_URL:https://cipher.kikkia.dev/}"
     clients: [TV, TVHTML5_SIMPLY, WEB, MUSIC, WEBEMBEDDED, ANDROID_VR, MWEB]
 
   # ---- LavaSrc (fuente de Spotify) ----

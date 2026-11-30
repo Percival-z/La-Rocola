@@ -1,0 +1,4 @@
+# Dependencias solo para desarrollo/pruebas.
+#   .venv/bin/pip install -r requirements-dev.txt
+-r requirements.txt
+pytest==9.2.0

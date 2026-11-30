@@ -17,3 +17,8 @@ logs/
 
 # Basura del sistema / intentos fallidos
 master/
+
+# Estado en ejecución (PIDs) y caché de pytest
+run/
+*.pid
+.pytest_cache/

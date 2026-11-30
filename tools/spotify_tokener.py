@@ -16,24 +16,26 @@ import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
-from spotify_totp import fetch_anonymous_token
+# Permite ejecutar este archivo desde cualquier directorio, no solo tools/.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from spotify_totp import fetch_anonymous_token  # noqa: E402
 
 CACHE_MARGIN_MS = 90_000  # refresca 90 s antes de expirar
 
 _lock = threading.Lock()
 _cache: dict | None = None
-_cache_ts: float = 0.0
 
 
 def get_token() -> dict:
-    global _cache, _cache_ts
+    global _cache
     with _lock:
         now_ms = time.time() * 1000
         if _cache and now_ms < _cache.get("accessTokenExpirationTimestampMs", 0) - CACHE_MARGIN_MS:
             return _cache
         _cache = fetch_anonymous_token()
-        _cache_ts = time.time()
         print(f"[tokener] token renovado, expira en "
               f"{(_cache['accessTokenExpirationTimestampMs'] - now_ms) / 60000:.1f} min", flush=True)
         return _cache

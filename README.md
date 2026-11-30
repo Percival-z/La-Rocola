@@ -41,6 +41,8 @@ bot/
   main.py             # entrada: conexión a Discord + nodo Lavalink + auto-join
   cogs/music.py       # comandos slash
 logs/bot.log          # log del bot (rotado, no va al repo)
+run/                  # PIDs de los procesos en marcha (no va al repo)
+tests/                # pruebas del bot (pytest)
 .venv/                # entorno Python con discord.py + wavelink (no va al repo)
 ```
 
@@ -49,7 +51,7 @@ logs/bot.log          # log del bot (rotado, no va al repo)
 ### Linux
 
 ```bash
-./start.sh     # tokener de Spotify + Lavalink + bot en primer plano
+./start.sh     # tokener + Lavalink + bot (reinicia el bot si se cae)
 ./stop.sh      # detiene todo
 ```
 
@@ -78,8 +80,9 @@ stop.bat force   # detiene todo a la fuerza
   sus logs) y el bot en la ventana **principal**.
 - **Detener el bot:** `Ctrl+C` en su ventana → cierre elegante (desconecta la
   voz al instante). Si Windows pregunta «¿Terminar el lote de trabajo?»,
-  responde `N`. No cierres la ventana con la **X**: eso mata el proceso sin
+  responde `Y`. No cierres la ventana con la **X**: eso mata el proceso sin
   desconectar la voz y Discord tarda hasta ~1 minuto en sacarlo del canal.
+- Si el bot se cae solo, tanto `start.bat` como `start.sh` lo reinician en 5 s.
 - `start.bat` detecta si el bot ya está corriendo y avisa.
 
 ⚠️ **Un solo bot a la vez:** el token de Discord solo admite una conexión. Si
@@ -102,6 +105,17 @@ y registra los comandos en ese servidor al instante.
 
 - Texto libre: busca primero en **Spotify** (`spsearch:`) y si no hay resultados, en **YouTube Music** (`ytmsearch:`).
 - Enlaces: se pasan tal cual a Lavalink (Spotify/YouTube los resuelven los plugins).
+
+## Pruebas
+
+```bash
+python -m venv .venv                          # si aún no existe
+.venv/bin/pip install -r requirements-dev.txt # incluye pytest
+.venv/bin/pytest
+```
+
+Son locales y sin red: validan el TOTP contra los vectores del RFC 6238 y el
+parser del secret de Spotify (lo más frágil de todo).
 
 ## Logs
 
@@ -146,3 +160,5 @@ app. Solución aplicada en `lavalink/application.yml`:
   cifrado remoto gratuito del mantenedor del plugin; sin él YouTube no entrega URLs
   de audio.
 - Los clientes habilitados: `TV, TVHTML5_SIMPLY, WEB, MUSIC, WEBEMBEDDED, ANDROID_VR, MWEB`.
+- El servidor de cifrado se puede cambiar con `LAVALINK_CIPHER_URL` en `.env`
+  (por ejemplo, para auto-hospedarlo) sin tocar el YAML.

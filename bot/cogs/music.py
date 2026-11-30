@@ -179,8 +179,7 @@ class Music(commands.Cog):
                 pass
 
         idle = player.current is None
-        for track in tracks:
-            player.queue.put(track)
+        player.queue.put(tracks)
 
         if idle:
             await self._advance(player)

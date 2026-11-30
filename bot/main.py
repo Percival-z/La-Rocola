@@ -38,34 +38,34 @@ logging.basicConfig(
 )
 log = logging.getLogger("bot")
 
-intents = discord.Intents.default()
-intents.voice_states = True
+intents = discord.Intents.none()
 intents.guilds = True
+intents.voice_states = True
 
-bot = commands.Bot(
+
+class RocolaBot(commands.Bot):
+    """Bot que conecta el nodo Lavalink y carga el cog de música al arrancar."""
+
+    async def setup_hook(self) -> None:
+        """Conecta el nodo Lavalink y carga el cog de música."""
+        uri = os.getenv("LAVA_LINK_URI", "http://127.0.0.1:2333")
+        password = os.getenv("LAVA_LINK_PASSWORD", "")
+
+        try:
+            node = wavelink.Node(identifier="botds", uri=uri, password=password, client=self)
+        except TypeError:
+            node = wavelink.Node(identifier="botds", uri=uri, password=password)
+
+        await wavelink.Pool.connect(nodes=[node], client=self)
+        await self.load_extension("bot.cogs.music")
+        log.info("Nodo Lavalink listo: %s", uri)
+
+
+bot = RocolaBot(
     command_prefix=commands.when_mentioned,
     intents=intents,
     application_id=int(os.getenv("DS_APP_ID") or 0) or None,
 )
-
-
-async def setup_hook() -> None:
-    """Conecta el nodo Lavalink y carga el cog de música."""
-    uri = os.getenv("LAVA_LINK_URI", "http://127.0.0.1:2333")
-    password = os.getenv("LAVA_LINK_PASSWORD", "")
-
-    try:
-        node = wavelink.Node(identifier="botds", uri=uri, password=password, client=bot)
-    except TypeError:
-        node = wavelink.Node(identifier="botds", uri=uri, password=password)
-
-    await wavelink.Pool.connect(nodes=[node], client=bot)
-    await bot.load_extension("bot.cogs.music")
-    log.info("Nodo Lavalink listo: %s", uri)
-
-
-# discord.py llama a `self.setup_hook()`; hay que registrarlo en la instancia.
-bot.setup_hook = setup_hook
 
 
 async def _setup_guild(guild: discord.Guild) -> None:
