@@ -21,6 +21,40 @@ def _is_url(query: str) -> bool:
         return False
 
 
+def _apply_range(
+    tracks: list, start: int | None, end: int | None
+) -> tuple[list, str | None, str | None]:
+    """Recorta ``tracks`` al rango [start, end] (1-indexado, ambos incluidos).
+
+    Devuelve ``(lista_recortada, descripción_del_rango, error)``:
+
+    - Sin rango (ambos None): la lista entera y sin descripción.
+    - ``end`` mayor al total: se recorta al total y se avisa en la descripción.
+    - ``start`` fuera de rango o ``end < start``: lista vacía y mensaje de error.
+    """
+    if start is None and end is None:
+        return tracks, None, None
+
+    total = len(tracks)
+    first = 1 if start is None else start
+    last = total if end is None else end
+
+    if first > total:
+        return [], None, (
+            f"❌ Esa playlist tiene **{total}** canciones: "
+            f"no existe la posición {first}."
+        )
+    if last < first:
+        return [], None, f"❌ El inicio ({first}) es mayor que el fin ({last})."
+
+    clamped = last > total
+    last = min(last, total)
+    desc = f"posiciones {first}\u2013{last} de {total}"
+    if clamped:
+        desc += f" (el fin {end} se pasó del total y se recortó)"
+    return tracks[first - 1 : last], desc, None
+
+
 class Music(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
@@ -131,8 +165,17 @@ class Music(commands.Cog):
     @app_commands.describe(
         query="Nombre de la canción o enlace de Spotify / YouTube Music",
         shuffle="Baraja el orden de la playlist antes de reproducir",
+        start="Primera canción del rango a reproducir (posición, empieza en 1)",
+        end="Última canción del rango a reproducir (inclusive)",
     )
-    async def play(self, interaction: discord.Interaction, query: str, shuffle: bool = False) -> None:
+    async def play(
+        self,
+        interaction: discord.Interaction,
+        query: str,
+        shuffle: bool = False,
+        start: app_commands.Range[int, 1, 1000000] | None = None,
+        end: app_commands.Range[int, 1, 1000000] | None = None,
+    ) -> None:
         await interaction.response.defer()
 
         player = await self._player_for_play(interaction)
@@ -169,6 +212,22 @@ class Music(commands.Cog):
             await interaction.followup.send("❌ No hay pistas en el resultado.")
             return
 
+        # Rango start..end (solo playlists): se aplica ANTES del shuffle para
+        # que barajar mezcle únicamente las canciones pedidas.
+        rango_desc = None
+        if start is not None or end is not None:
+            if not is_playlist:
+                await interaction.followup.send(
+                    "⚠️ El rango `start`/`end` solo aplica a playlists: "
+                    "lo ignoré y reproduzco el resultado completo.",
+                    ephemeral=True,
+                )
+            else:
+                tracks, rango_desc, error = _apply_range(tracks, start, end)
+                if error:
+                    await interaction.followup.send(error, ephemeral=True)
+                    return
+
         if shuffle:
             random.shuffle(tracks)
 
@@ -188,7 +247,11 @@ class Music(commands.Cog):
             self._announce[interaction.guild.id] = interaction.channel.id
 
         if is_playlist:
-            desc = f"Añadida a la cola: **{len(tracks)}** temas" + (" (mezcladas 🎲)" if shuffle else "")
+            desc = f"Añadida a la cola: **{len(tracks)}** temas"
+            if rango_desc:
+                desc += f" ({rango_desc})"
+            if shuffle:
+                desc += " (mezcladas 🎲)"
             embed = discord.Embed(title=f"📋 {title}", url=url, description=desc, color=discord.Color.green())
         else:
             status = "Reproduciendo ahora" if idle else "Añadida a la cola"

@@ -96,7 +96,7 @@ y registra los comandos en ese servidor al instante.
 
 | Comando | Descripción |
 |---|---|
-| `/play query [shuffle]` | Canción por nombre o enlace de playlist (Spotify / YouTube Music). `shuffle=True` baraja el orden. |
+| `/play query [shuffle] [start] [end]` | Canción por nombre o enlace de playlist (Spotify / YouTube Music). `shuffle=True` baraja el orden. `start`/`end` = rango de posiciones a reproducir (ver abajo). |
 | `/pause` | Pausa |
 | `/resume` | Reanuda |
 | `/stop` | Detiene y vacía la cola |
@@ -105,6 +105,11 @@ y registra los comandos en ese servidor al instante.
 
 - Texto libre: busca primero en **Spotify** (`spsearch:`) y si no hay resultados, en **YouTube Music** (`ytmsearch:`).
 - Enlaces: se pasan tal cual a Lavalink (Spotify/YouTube los resuelven los plugins).
+- **Rango por posiciones** (solo playlists): `/play query:<link> start:400 end:502` reproduce
+  únicamente las canciones 400 a 502 (1-indexado, ambos incluidos). `start` solo = desde ahí
+  hasta el final; `end` solo = del inicio hasta ahí. Con `shuffle` se recorta **primero** el
+  rango y se baraja **después** solo ese trozo. Un `end` mayor al total se recorta; un `start`
+  fuera de rango da error. Techo: 600 canciones por playlist (`playlistLoadLimit: 6` × 100).
 
 ## Pruebas
 

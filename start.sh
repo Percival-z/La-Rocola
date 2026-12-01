@@ -70,6 +70,14 @@ else
   fi
 fi
 
+# Guardia anti-doble instancia: dos bots con el mismo token se pisan las
+# interacciones de Discord (404 Unknown interaction / error 10062).
+if pid_alive bot || pgrep -f 'python -m bot\.main' >/dev/null 2>&1; then
+  echo "[start] El bot de Discord ya está corriendo: no arranco una segunda copia."
+  echo "        Para reiniciarlo: ./stop.sh && ./start.sh"
+  exit 0
+fi
+
 echo "[start] Arrancando el bot..."
 echo "        Para pararlo con cierre elegante: Ctrl+C."
 echo "        Si el bot se cae, se reinicia solo en 5 s (Ctrl+C para pararlo)."
